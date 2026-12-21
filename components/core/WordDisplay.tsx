@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTypingStore } from "@/store/useTypingStore";
+import { useProgressStore } from "@/store/useProgressStore";
+import { bestMessage } from "@/lib/progress/bests";
 import { hebrewKeyMap } from "@/lib/data/keyboard-maps";
 import { ExerciseWisdom, exerciseMetadata } from "@/lib/data/wisdom"; 
 import { cn } from "@/lib/utils";
@@ -17,8 +19,11 @@ export const WordDisplay = () => {
     reset,
     nextLesson,
     isHesitating,
-    accuracy
+    accuracy,
+    wpm
   } = useTypingStore();
+  const lastRun = useProgressStore((s) => s.lastRun);
+  const runMessage = lastRun ? bestMessage(lastRun.result) : "";
 
   // 🧠 SAFE METADATA LOOKUP
   // We use currentExercise as a key to pull translation/wisdom
@@ -50,8 +55,16 @@ export const WordDisplay = () => {
         </div>
       )}
 
+      {/* Always present so screen readers announce the result when it arrives */}
+      <p role="status" className="sr-only">
+        {isFinished && lastRun ? `Finished at ${wpm} WPM with ${accuracy}% accuracy. ${runMessage}` : ""}
+      </p>
+
       {/* 🏺 THE SACRED ALTAR */}
-      <div className="relative w-full p-12 lg:p-20 bg-white/[0.02] backdrop-blur-3xl rounded-[4rem] border border-white/10 shadow-[0_0_60px_rgba(0,0,0,0.4)] flex flex-col items-center justify-center min-h-[320px]">
+      <div className={cn(
+        "relative w-full p-12 lg:p-20 bg-white/[0.02] backdrop-blur-3xl rounded-[4rem] border border-white/10 shadow-[0_0_60px_rgba(0,0,0,0.4)] flex flex-col items-center justify-center",
+        isFinished ? "min-h-[460px]" : "min-h-[320px]" // room for the end screen
+      )}>
         
         {/* 🕯️ GUIDING LIGHT - Fixed Position Hint */}
         {!isFinished && currentChar && isHesitating && hintKey && (
@@ -114,18 +127,26 @@ export const WordDisplay = () => {
         {/* ✨ COMPLETION CELEBRATION */}
         {isFinished && (
           <div className="absolute inset-0 bg-gradient-to-b from-black/95 to-amber-500/5 backdrop-blur-xl flex flex-col items-center justify-center z-50 animate-in fade-in zoom-in duration-1000 rounded-[4rem] border-4 border-amber-500/20">
-            <div className="animate-[spin_3s_linear_infinite] mb-6 text-7xl drop-shadow-2xl">✨</div>
+            <div className="animate-[spin_3s_linear_infinite] mb-4 text-5xl drop-shadow-2xl">✨</div>
             <h2 className={cn(
               "text-3xl lg:text-4xl font-frank font-black tracking-widest uppercase mb-4",
-              accuracy >= 95 ? "text-amber-400 bg-gradient-to-r from-amber-400 via-white to-amber-500 bg-clip-text text-transparent drop-shadow-lg" : "text-red-400"
+              accuracy >= 95 ? "text-amber-400 bg-gradient-to-r from-amber-400 via-white to-amber-500 bg-clip-text text-transparent drop-shadow-lg" : "text-amber-100"
             )}>
               {accuracy >= 95 ? "הושלם • Excellence" : "שוב • Practice"}
             </h2>
-            <div className="py-4 px-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 mb-8 text-center">
+            <div className="py-4 px-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 mb-4 text-center">
               <p className="text-2xl lg:text-3xl font-frank font-bold text-white drop-shadow-md">
-                {accuracy.toFixed(0)}% Accuracy
+                {wpm} WPM · {accuracy.toFixed(0)}% Accuracy
               </p>
             </div>
+            {lastRun && (
+              <div className="mb-6 px-6 text-center">
+                <p className="text-lg text-amber-100">{runMessage}</p>
+                {!lastRun.saved && (
+                  <p className="mt-1 text-sm text-white/70">Your progress can&apos;t be saved in this browser right now.</p>
+                )}
+              </div>
+            )}
             {/* 95%+ moves on to the next exercise; below that, practice this one again */}
             <button
               onClick={accuracy >= 95 ? nextLesson : reset}

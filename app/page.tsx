@@ -7,6 +7,7 @@ import { LessonSelector } from "@/components/core/LessonSelector";
 import { LiveStats } from "@/components/core/LiveStats";
 import { TypingEngine } from "@/components/core/TypingEngine";
 import { SoundEngine } from "@/components/core/SoundEngine";
+import { ProgressRecorder } from "@/components/core/ProgressRecorder";
 import { useTypingStore } from "@/store/useTypingStore";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export default function Home() {
       
       <TypingEngine />
       <SoundEngine />
+      <ProgressRecorder />
       
       {/* 🏛️ HEADER - Fades to backdrop */}
       <header className={cn(
