@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useTypingStore } from "@/store/useTypingStore";
 import { hebrewKeyMap } from "@/lib/data/keyboard-maps";
 import { ExerciseWisdom, exerciseMetadata } from "@/lib/data/wisdom"; 
@@ -150,11 +151,14 @@ export const WordDisplay = () => {
       )}
 
       {/* 📜 FULL WISDOM MODAL */}
-      {isWisdomOpen && wisdom && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-8 bg-[#0a0514]/95 backdrop-blur-2xl animate-in fade-in zoom-in duration-500">
-          <div className="max-w-3xl w-full bg-white/[0.05] backdrop-blur-3xl rounded-[4rem] p-12 lg:p-16 border-4 border-amber-500/20 shadow-[0_0_120px_rgba(251,191,36,0.2)] relative overflow-hidden">
+      {/* Rendered on <body>: inside this section the keyboard footer covers it */}
+      {isWisdomOpen && wisdom && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Deeper meaning" className="fixed inset-0 z-[150] flex justify-center overflow-y-auto p-4 md:p-8 font-frank text-white bg-[#0a0514]/95 backdrop-blur-2xl animate-in fade-in zoom-in duration-500">
+          <div className="my-auto max-w-3xl w-full bg-white/[0.05] backdrop-blur-3xl rounded-[4rem] p-12 lg:p-16 border-4 border-amber-500/20 shadow-[0_0_120px_rgba(251,191,36,0.2)] relative overflow-hidden">
             <button
               onClick={() => setIsWisdomOpen(false)}
+              aria-label="Close"
+              autoFocus // keyboard users land inside the dialog
               className="absolute top-8 right-8 w-12 h-12 flex items-center justify-center rounded-3xl bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white/60 hover:text-white transition-all shadow-lg hover:scale-110"
             >
               ✕
@@ -186,7 +190,8 @@ export const WordDisplay = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
