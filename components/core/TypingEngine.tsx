@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTypingStore } from "@/store/useTypingStore";
+import { classifyKey } from "@/lib/typing/key-filter";
 
 export const TypingEngine = () => {
   const { processKey, isFinished, setHesitating } = useTypingStore();
@@ -9,17 +10,27 @@ export const TypingEngine = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. If user presses a key, they aren't hesitating anymore
+      const target = e.target instanceof Element ? e.target : null;
+
+      // 1. Is this key meant for the lesson, or for the browser / a button / a dialog?
+      const action = classifyKey(e, {
+        dialogOpen: document.querySelector('[aria-modal="true"]') !== null,
+        inTextField: !!target?.closest('input, textarea, select, [contenteditable="true"]'),
+        onButton: !!target?.closest('button, summary, [role="button"]'),
+      });
+      if (action === "ignore") return;
+
+      e.preventDefault();
+      if (action === "block") return;
+
+      // 2. If user presses a key, they aren't hesitating anymore
       if (timerRef.current) clearTimeout(timerRef.current);
       setHesitating(false);
 
-      // 2. Process the key through our mapping (A -> ש)
-      // Only process if it's a single character or Backspace
-      if (e.key.length === 1 || e.key === "Backspace") {
-        processKey(e.key);
-      }
+      // 3. Process the key through our mapping (A -> ש)
+      processKey(e.key);
 
-      // 3. Start the "Teacher's Watch"
+      // 4. Start the "Teacher's Watch"
       // If they haven't finished, start a 3-second timer
       if (!isFinished) {
         timerRef.current = setTimeout(() => {

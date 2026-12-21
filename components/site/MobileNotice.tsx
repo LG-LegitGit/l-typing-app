@@ -46,7 +46,7 @@ export function MobileNotice() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-4 bg-purple-950/90 backdrop-blur-xl">
+    <div role="dialog" aria-modal="true" aria-label="Best on a computer" className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-4 bg-purple-950/90 backdrop-blur-xl">
       <div className="w-full max-w-md rounded-[2rem] border border-amber-500/30 bg-[#140a24] p-7 text-center shadow-2xl space-y-5">
         <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center -rotate-6">
           <span className="text-3xl font-black text-purple-950 font-frank">ל</span>

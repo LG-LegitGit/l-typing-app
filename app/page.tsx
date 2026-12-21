@@ -28,21 +28,6 @@ export default function Home() {
     }
   }, [isTyping]);
 
-  useEffect(() => {
-  const handleSpaceScroll = (e: KeyboardEvent) => {
-    // If the user is typing and hits space, stop the browser from scrolling
-    if (e.code === "Space" && isTyping) {
-      // Only prevent default if we aren't currently inside a text input
-      if (!(document.activeElement instanceof HTMLInputElement)) {
-        e.preventDefault();
-      }
-    }
-  };
-
-  window.addEventListener("keydown", handleSpaceScroll);
-  return () => window.removeEventListener("keydown", handleSpaceScroll);
-}, [isTyping]);
-
   return (
     <main className="min-h-screen bg-zinc-800 text-white overflow-hidden flex flex-col relative font-frank selection:bg-primary/30">
       

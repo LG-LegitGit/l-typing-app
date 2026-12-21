@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "preview": "next build && next start",
+    "test": "node --experimental-strip-types --no-warnings --test tests/*.test.mjs",
     "check:wisdom": "node --experimental-strip-types --no-warnings scripts/check-wisdom.mjs"
   },
   "dependencies": {
