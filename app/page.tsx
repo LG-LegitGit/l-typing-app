@@ -62,6 +62,8 @@ export default function Home() {
         <nav aria-label="Site" className={cn("mt-4 flex items-center justify-center gap-5 text-[11px] font-mono uppercase tracking-[0.3em] text-white/40", isTyping && "pointer-events-none")}>
           <Link href="/guides" className="hover:text-primary transition-colors">Guides</Link>
           <span className="w-1 h-1 rounded-full bg-white/20" />
+          <Link href="/progress" className="hover:text-primary transition-colors">Progress</Link>
+          <span className="w-1 h-1 rounded-full bg-white/20" />
           <Link href="/about" className="hover:text-primary transition-colors">About</Link>
         </nav>
       </header>

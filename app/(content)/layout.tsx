@@ -22,6 +22,7 @@ export default function ContentLayout({ children }: { children: React.ReactNode 
 
           <nav aria-label="Site" className="flex items-center gap-5 text-sm">
             <Link href="/guides" className="hidden sm:inline text-white/60 hover:text-white transition-colors">Guides</Link>
+            <Link href="/progress" className="hidden sm:inline text-white/60 hover:text-white transition-colors">Progress</Link>
             <Link href="/about" className="hidden sm:inline text-white/60 hover:text-white transition-colors">About</Link>
             <Link
               href="/"
@@ -40,6 +41,7 @@ export default function ContentLayout({ children }: { children: React.ReactNode 
           <div className="flex gap-5">
             <Link href="/" className="hover:text-white">Typing app</Link>
             <Link href="/guides" className="hover:text-white">Guides</Link>
+            <Link href="/progress" className="hover:text-white">Progress</Link>
             <Link href="/about" className="hover:text-white">About</Link>
           </div>
           <p>
