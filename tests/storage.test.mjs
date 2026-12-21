@@ -21,14 +21,14 @@ const backups = (s) => Object.keys(s.items).filter((k) => k.startsWith(BACKUP_PR
 test("starts from nothing and leaves other keys alone", () => {
   const s = fakeStorage({ temple_onboarded: "true" });
   assert.deepEqual(updateProgress(s, addBest), { result: "done", saved: true });
-  assert.deepEqual(saved(s), { version: 1, bests: { new: best } });
+  assert.deepEqual(saved(s), { version: 1, bests: { new: best }, letters: {} });
   assert.equal(s.items.temple_onboarded, "true");
 });
 
 test("keeps existing bests and sections it doesn't know", () => {
   const s = fakeStorage({ [PROGRESS_KEY]: JSON.stringify({ version: 1, bests: { old: best }, streak: { days: 3 } }) });
   updateProgress(s, addBest);
-  assert.deepEqual(saved(s), { version: 1, bests: { old: best, new: best }, streak: { days: 3 } });
+  assert.deepEqual(saved(s), { version: 1, bests: { old: best, new: best }, letters: {}, streak: { days: 3 } });
   assert.equal(backups(s).length, 0);
 });
 
@@ -46,6 +46,16 @@ test("one bad entry doesn't cost the good ones", () => {
   const s = fakeStorage({ [PROGRESS_KEY]: raw });
   updateProgress(s, addBest);
   assert.deepEqual(saved(s).bests, { good: best, new: best });
+  assert.equal(s.items[backups(s)[0]], raw);
+});
+
+test("letter records survive, and only unreadable ones are dropped", () => {
+  const good = { tries: 3, mastered: false, recent: [{ ok: true, ms: 400 }, { ok: false, ms: null }] };
+  const raw = JSON.stringify({ version: 1, bests: { old: best }, letters: { ש: good, ד: { tries: "many" }, ג: { ...good, recent: [{ ok: 1 }] } } });
+  const s = fakeStorage({ [PROGRESS_KEY]: raw });
+  updateProgress(s, addBest);
+  assert.deepEqual(saved(s).letters, { ש: good });
+  assert.deepEqual(saved(s).bests, { old: best, new: best });
   assert.equal(s.items[backups(s)[0]], raw);
 });
 
