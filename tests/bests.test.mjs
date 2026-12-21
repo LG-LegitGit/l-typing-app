@@ -8,7 +8,7 @@ const run = (wpm, accuracy) => ({ wpm, accuracy });
 test("the first counted run becomes the best", () => {
   const { bests, result } = recordRun({}, key, run(21, 96));
   assert.deepEqual(bests, { [key]: run(21, 96) });
-  assert.equal(bestMessage(result), "Your first best here: 21 WPM");
+  assert.equal(bestMessage(result), "Your first best for this lesson: 21 WPM");
 });
 
 test("a faster run replaces the best and says what it beat", () => {
@@ -28,8 +28,10 @@ test("90% accuracy counts and 89% does not, however fast", () => {
   assert.equal(recordRun({}, key, run(30, 90)).result.kind, "first");
   const low = recordRun({ [key]: run(24, 92) }, key, run(90, 89));
   assert.deepEqual(low.bests[key], run(24, 92));
-  assert.equal(low.result.counted, false);
-  assert.equal(bestMessage(recordRun({}, key, run(90, 89)).result), "Your best is saved from 90% accuracy");
+  assert.equal(bestMessage(low.result), "Your best: 24 WPM at 92% accuracy. Runs count from 90% accuracy.");
+  assert.equal(bestMessage(recordRun({}, key, run(90, 89)).result), "Runs count from 90% accuracy");
+  // Accurate, but so slow it rounds to 0 WPM: don't blame the accuracy
+  assert.equal(bestMessage(recordRun({}, key, run(0, 100)).result), "No best for this lesson yet");
 });
 
 test("same speed with better accuracy is kept quietly; an equal run changes nothing", () => {
