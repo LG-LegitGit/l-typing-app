@@ -87,7 +87,7 @@ export const WordDisplay = () => {
         {/* 📜 SACRED TEXT FLOW */}
         {/* Letters are grouped per word (each word keeps its trailing space) so
             lines only wrap between words, never in the middle of one. */}
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-6 text-center dir-rtl max-w-4xl" dir="rtl">
+        <div className={cn("flex flex-wrap justify-center gap-x-4 gap-y-6 text-center dir-rtl max-w-4xl", isFinished && "invisible")} dir="rtl">
           {(targetText.match(/[^ ]+ *| +/g) ?? []).map((word, wordIndex, words) => {
             const start = words.slice(0, wordIndex).join("").length;
             return (
@@ -134,8 +134,8 @@ export const WordDisplay = () => {
             )}>
               {accuracy >= 95 ? "הושלם • Excellence" : "שוב • Practice"}
             </h2>
-            <div className="py-4 px-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 mb-4 text-center">
-              <p className="text-2xl lg:text-3xl font-frank font-bold text-white drop-shadow-md">
+            <div className="py-4 px-5 sm:px-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 mb-4 text-center">
+              <p className="text-xl sm:text-2xl lg:text-3xl font-frank font-bold text-white drop-shadow-md">
                 {wpm} WPM · {accuracy.toFixed(0)}% Accuracy
               </p>
             </div>
