@@ -23,7 +23,7 @@ export type ParsedProgress =
   | { status: "damaged"; progress: Progress }
   | { status: "newer" };
 
-type ProgressStorage = Pick<Storage, "getItem" | "setItem">;
+export type ProgressStorage = Pick<Storage, "getItem" | "setItem">;
 
 export const emptyProgress = (): Progress => ({ version: PROGRESS_VERSION, bests: {}, letters: {} });
 

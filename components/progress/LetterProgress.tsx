@@ -10,7 +10,9 @@ import {
   ALL_LETTERS, BASE_LETTERS, FINAL_LETTERS, letterDetail, letterStatus,
   type LetterInfo, type LetterStatus, type Letters,
 } from "@/lib/progress/letters";
-import { PROGRESS_KEY, browserStorage, parseProgress } from "@/lib/progress/storage";
+import { ProgressFile } from "@/components/progress/ProgressFile";
+import { useProgressStore } from "@/store/useProgressStore";
+import { PROGRESS_KEY, browserStorage, emptyProgress, parseProgress } from "@/lib/progress/storage";
 import { suggestLetters, type Lesson } from "@/lib/progress/suggestions";
 
 const STATUS: Record<LetterStatus, { label: string; Icon: LucideIcon; card: string; text: string }> = {
@@ -33,7 +35,13 @@ const STATUS: Record<LetterStatus, { label: string; Icon: LucideIcon; card: stri
 const BLOCKED = Symbol("blocked");
 const subscribe = (onChange: () => void) => {
   window.addEventListener("storage", onChange); // another tab saved something
-  return () => window.removeEventListener("storage", onChange);
+  const unsubscribe = useProgressStore.subscribe((s, prev) => {
+    if (s.revision !== prev.revision) onChange(); // import or reset on this page
+  });
+  return () => {
+    window.removeEventListener("storage", onChange);
+    unsubscribe();
+  };
 };
 const readSaved = (): string | null | typeof BLOCKED => {
   try {
@@ -64,7 +72,8 @@ export function LetterProgress() {
     );
   }
 
-  const letters = parsed?.progress.letters ?? {};
+  const progress = parsed?.progress ?? emptyProgress();
+  const { letters } = progress;
   const mastered = ALL_LETTERS.filter((l) => letterStatus(letters[l.letter]) === "mastered").length;
 
   return (
@@ -88,10 +97,9 @@ export function LetterProgress() {
           and a typical time of {MASTER_MS / 1000} second or less. Long pauses don&apos;t count against you. A
           mastered letter stays mastered unless it drops below {KEEP_ACCURACY}%.
         </p>
-        <p className="mt-4">
-          Your progress is saved only in this browser. Clearing your browser data or changing device will lose it.
-        </p>
       </section>
+
+      <ProgressFile progress={progress} />
     </div>
   );
 }
