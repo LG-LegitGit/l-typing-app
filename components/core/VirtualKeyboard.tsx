@@ -86,7 +86,7 @@ export const VirtualKeyboard = () => {
           {['Q','W','E','R','T','Y','U','I','O','P','[',']'].map(k => (
             <Key key={k} cap={k} active={activeKey === k.toLowerCase()} target={nextQwertyKey === k} hebrew={hebrewKeyMap[k.toLowerCase()]} />
           ))}
-          <Key cap="\\" size="md" />
+          <Key cap={"\\"} size="md" />
         </div>
 
         {/* Row 3: ASDF */}
