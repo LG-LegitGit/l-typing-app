@@ -81,7 +81,7 @@ app/
 └── robots.ts, sitemap.ts, manifest.ts
 components/
 ├── core/                 # TypingEngine, WordDisplay, VirtualKeyboard, LessonSelector,
-│                         # LiveStats, StatsBar, SoundEngine, WelcomeRitual
+│                         # FocusBar, StatsBar, SoundEngine, WelcomeRitual
 ├── site/                 # ContactForm, GuideParts, MobileNotice
 └── ui/                   # shadcn/ui primitives
 lib/

@@ -25,7 +25,8 @@ interface TypingState {
   category: 'letters' | 'roots' | 'verses' | 'prayers';
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   isHesitating: boolean;
-  isTyping: boolean; // 👈 NEW
+  /** Shows the focused typing view: on from the first letter until showLessons() */
+  isTyping: boolean;
 
 
   // Actions
@@ -36,6 +37,8 @@ interface TypingState {
   setCategory: (category: TypingState['category']) => void;
   setDifficulty: (difficulty: TypingState['difficulty']) => void;
   setHesitating: (val: boolean) => void;
+  /** Leave the typing view; the learner keeps their place in the lesson */
+  showLessons: () => void;
   getWisdomData: () => WisdomExercise | null;
 }
 
@@ -59,9 +62,10 @@ export const useTypingStore = create<TypingState>((set, get) => ({
   category: 'letters',
   difficulty: 'beginner',
   isHesitating: false,
-  isTyping: false, // 👈 NEW
+  isTyping: false,
 
   setHesitating: (val) => set({ isHesitating: val }),
+  showLessons: () => set({ isTyping: false }),
 
   /** 🏺 MAGIC: Handles BOTH string AND WisdomExercise */
   setTarget: (exercise: Exercise | WisdomExercise, category = get().category, difficulty = get().difficulty) => {
@@ -135,6 +139,7 @@ export const useTypingStore = create<TypingState>((set, get) => ({
       startTime: newStartTime,
       endTime: finished ? now : null,
       isFinished: finished,
+      isTyping: true,
       totalKeystrokes: newTotalKeystrokes,
       errors: newErrors,
       lastTypedChar: mappedChar,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTypingStore } from "@/store/useTypingStore";
 import { useProgressStore } from "@/store/useProgressStore";
@@ -20,10 +20,27 @@ export const WordDisplay = () => {
     nextLesson,
     isHesitating,
     accuracy,
-    wpm
+    wpm,
+    isTyping
   } = useTypingStore();
   const lastRun = useProgressStore((s) => s.lastRun);
   const runMessage = lastRun ? bestMessage(lastRun.result) : "";
+
+  // Escape closes the meaning view. Capture runs before the page's own Escape
+  // handler, which leaves cancelled events alone.
+  useEffect(() => {
+    if (!isWisdomOpen) return;
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setIsWisdomOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape, true);
+    return () => window.removeEventListener("keydown", closeOnEscape, true);
+  }, [isWisdomOpen]);
+
+  // Mid-lesson the text gets all the room; the full meaning is there before and after
+  const focused = isTyping && !isFinished;
 
   // 🧠 SAFE METADATA LOOKUP
   // We use currentExercise as a key to pull translation/wisdom
@@ -41,15 +58,18 @@ export const WordDisplay = () => {
   const hintKey = getHintKey(currentChar);
 
   return (
-    <div className="relative w-full max-w-5xl mx-auto flex flex-col items-center gap-8">
+    <div className="relative mx-auto flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3">
       
       {/* 🕊️ SACRED CONTEXT - Always Visible Wisdom */}
-      {wisdom && (
-        <div className="animate-in fade-in slide-in-from-top-4 duration-1000 text-center space-y-2 max-w-2xl mx-auto backdrop-blur-sm bg-black/20 rounded-2xl p-6 border border-amber-500/10 shadow-xl shadow-amber-500/10">
-          <h3 className="text-xl lg:text-2xl font-frank italic text-amber-200/90 leading-relaxed drop-shadow-sm">
+      {wisdom && focused && (
+        <p className="line-clamp-2 shrink-0 px-3 text-center text-base italic text-amber-200/90">&ldquo;{wisdom.translation}&rdquo;</p>
+      )}
+      {wisdom && !focused && (
+        <div className="shrink-0 text-center space-y-1 max-w-3xl mx-auto bg-black/20 rounded-2xl px-6 py-3 border border-amber-500/10">
+          <h3 className="text-lg lg:text-xl font-frank italic text-amber-200/90 leading-snug">
             &ldquo;{wisdom.translation}&rdquo;
           </h3>
-          <p className="text-[11px] font-mono uppercase tracking-[0.35em] text-amber-400/70 font-semibold">
+          <p className="text-sm text-amber-400/90">
             {wisdom.wisdom}
           </p>
         </div>
@@ -62,36 +82,30 @@ export const WordDisplay = () => {
 
       {/* 🏺 THE SACRED ALTAR */}
       <div className={cn(
-        "relative w-full p-12 lg:p-20 bg-white/[0.02] backdrop-blur-3xl rounded-[4rem] border border-white/10 shadow-[0_0_60px_rgba(0,0,0,0.4)] flex flex-col items-center justify-center",
-        isFinished ? "min-h-[460px]" : "min-h-[320px]" // room for the end screen
+        "relative w-full bg-white/[0.02] rounded-[2rem] border border-white/10 shadow-[0_0_60px_rgba(0,0,0,0.4)] flex flex-col items-center justify-center",
+        focused && "min-h-0 flex-1 p-3",
+        !focused && (isFinished ? "min-h-[440px] sm:min-h-[380px]" : "px-6 pt-8 pb-2") // room for the end screen
       )}>
         
-        {/* 🕯️ GUIDING LIGHT - Fixed Position Hint */}
-        {!isFinished && currentChar && isHesitating && hintKey && (
-          <div className="absolute top-12 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/50 backdrop-blur-xl p-4 rounded-2xl border border-amber-500/30 shadow-2xl shadow-amber-500/20 animate-in zoom-in-95 duration-500 hover:shadow-amber-500/40 transition-all">
-            <div className="flex flex-col items-center px-4 py-2 border-r border-white/10 min-w-[60px]">
-              <span className="text-[9px] font-mono uppercase text-amber-400/70 mb-1 tracking-wider">Key</span>
-              <kbd className="px-3 py-1.5 bg-amber-500/20 border border-amber-500/30 rounded-xl text-amber-400 text-sm font-bold font-mono shadow-md">
-                {hintKey}
-              </kbd>
-            </div>
-            <div className="flex flex-col items-center px-4 py-2">
-              <span className="text-[9px] font-mono uppercase text-white/40 mb-1 tracking-wider">Press</span>
-              <span className="text-3xl lg:text-4xl font-frank font-black text-white drop-shadow-2xl animate-pulse">
-                {currentChar}
-              </span>
-            </div>
-          </div>
-        )}
-
         {/* 📜 SACRED TEXT FLOW */}
         {/* Letters are grouped per word (each word keeps its trailing space) so
             lines only wrap between words, never in the middle of one. */}
-        <div className={cn("flex flex-wrap justify-center gap-x-4 gap-y-6 text-center dir-rtl max-w-4xl", isFinished && "invisible")} dir="rtl">
+        {/* Spacing is in em, so the whole lesson scales with its font size. While
+            typing, that size is worked out to fit the box within three lines. */}
+        <div className={cn("flex w-full items-center justify-center", focused && "min-h-0 flex-1 [container-type:size]")}>
+        <div
+          className={cn(
+            "text-balance text-center leading-[1.45]",
+            !focused && "text-4xl lg:text-5xl",
+            isFinished && "invisible"
+          )}
+          style={focused ? { fontSize: `clamp(1.25rem, min(100cqh / 4.8, 280cqw / ${targetText.length}), 4.5rem)` } : undefined}
+          dir="rtl"
+        >
           {(targetText.match(/[^ ]+ *| +/g) ?? []).map((word, wordIndex, words) => {
             const start = words.slice(0, wordIndex).join("").length;
             return (
-              <span key={wordIndex} className="flex flex-nowrap gap-x-4">
+              <span key={wordIndex} className="inline-block whitespace-nowrap">
                 {word.split("").map((char, offset) => {
                   const index = start + offset;
                   let state = "neutral";
@@ -105,8 +119,8 @@ export const WordDisplay = () => {
                     <span
                       key={index}
                       className={cn(
-                        "text-4xl lg:text-6xl font-frank font-semibold transition-all duration-300 relative inline-block py-1 px-2",
-                        state === "neutral" && "text-white/10",
+                        "font-frank font-semibold leading-tight transition-all duration-300 relative inline-block px-[0.14em]",
+                        state === "neutral" && "text-white/45",
                         state === "correct" && "text-amber-400/90 drop-shadow-[0_0_20px_rgba(251,191,36,0.5)] scale-105",
                         state === "incorrect" && "text-red-400 animate-shake scale-105 underline decoration-red-400/50 underline-offset-4",
                         state === "active" && "text-white scale-[1.15] drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]"
@@ -114,7 +128,7 @@ export const WordDisplay = () => {
                     >
                       {char === " " ? "\u00A0" : char}
                       {state === "active" && (
-                        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-16 h-1 bg-gradient-to-r from-amber-500 to-transparent rounded-full animate-pulse shadow-[0_0_15px_rgba(251,191,36,0.6)]" />
+                        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[0.8em] h-1 bg-amber-400 rounded-full animate-pulse shadow-[0_0_15px_rgba(251,191,36,0.6)]" />
                       )}
                     </span>
                   );
@@ -123,24 +137,38 @@ export const WordDisplay = () => {
             );
           })}
         </div>
+        </div>
+
+        {/* 🕯️ GUIDING LIGHT - after a pause. Its line is always there, so the text never moves */}
+        {!isFinished && (
+          <p className="mt-2 flex h-8 shrink-0 items-center gap-2 text-sm text-amber-100">
+            {currentChar && isHesitating && hintKey && (
+              <>
+                Press
+                <kbd className="rounded-lg border border-amber-500/40 bg-amber-500/20 px-2.5 py-1 font-bold text-amber-300">{hintKey}</kbd>
+                {currentChar !== " " && <>for <span lang="he" className="text-2xl font-black leading-none text-white">{currentChar}</span></>}
+              </>
+            )}
+          </p>
+        )}
 
         {/* ✨ COMPLETION CELEBRATION */}
         {isFinished && (
-          <div className="absolute inset-0 bg-gradient-to-b from-black/95 to-amber-500/5 backdrop-blur-xl flex flex-col items-center justify-center z-50 animate-in fade-in zoom-in duration-1000 rounded-[4rem] border-4 border-amber-500/20">
-            <div className="animate-[spin_3s_linear_infinite] mb-4 text-5xl drop-shadow-2xl">✨</div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/95 to-amber-500/5 backdrop-blur-xl flex flex-col items-center justify-center z-50 animate-in fade-in zoom-in duration-1000 rounded-[2rem] border-4 border-amber-500/20">
+            <div className="animate-[spin_3s_linear_infinite] mb-3 text-4xl drop-shadow-2xl">✨</div>
             <h2 className={cn(
               "text-3xl lg:text-4xl font-frank font-black tracking-widest uppercase mb-4",
               accuracy >= 95 ? "text-amber-400 bg-gradient-to-r from-amber-400 via-white to-amber-500 bg-clip-text text-transparent drop-shadow-lg" : "text-amber-100"
             )}>
               {accuracy >= 95 ? "הושלם • Excellence" : "שוב • Practice"}
             </h2>
-            <div className="py-4 px-5 sm:px-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 mb-4 text-center">
+            <div className="py-3 px-5 sm:px-8 bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 mb-3 text-center">
               <p className="text-xl sm:text-2xl lg:text-3xl font-frank font-bold text-white drop-shadow-md">
                 {wpm} WPM · {accuracy.toFixed(0)}% Accuracy
               </p>
             </div>
             {lastRun && (
-              <div className="mb-6 px-6 text-center">
+              <div className="mb-5 px-6 text-center">
                 <p className="text-lg text-amber-100">{runMessage}</p>
                 {!lastRun.saved && (
                   <p className="mt-1 text-sm text-white/70">Your progress can&apos;t be saved in this browser right now.</p>
@@ -150,7 +178,7 @@ export const WordDisplay = () => {
             {/* 95%+ moves on to the next exercise; below that, practice this one again */}
             <button
               onClick={accuracy >= 95 ? nextLesson : reset}
-              className="px-12 py-5 bg-gradient-to-r from-amber-500 to-amber-600 text-purple-950 font-frank font-black text-xl rounded-3xl hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-amber-500/40 border-2 border-amber-500/50 hover:shadow-amber-500/60"
+              className="px-12 py-4 bg-gradient-to-r from-amber-500 to-amber-600 text-purple-950 font-frank font-black text-xl rounded-3xl hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-amber-500/40 border-2 border-amber-500/50 hover:shadow-amber-500/60"
             >
               {accuracy >= 95 ? "CONTINUE • המשך" : "TRY AGAIN • שוב"}
             </button>
@@ -159,13 +187,13 @@ export const WordDisplay = () => {
       </div>
 
       {/* 🕯️ DEEPER WISDOM (Optional Modal Toggle) */}
-      {wisdom && (
+      {wisdom && !focused && (
         <button
           onClick={() => setIsWisdomOpen(true)}
-          className="group flex items-center gap-3 px-8 py-3 bg-white/[0.03] hover:bg-amber-500/10 border border-white/5 hover:border-amber-500/30 rounded-full transition-all duration-700 backdrop-blur-sm shadow-lg hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98]"
+          className="group flex items-center shrink-0 gap-3 px-6 py-2 bg-white/[0.03] hover:bg-amber-500/10 border border-white/5 hover:border-amber-500/30 rounded-full transition-all duration-700 backdrop-blur-sm shadow-lg hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98]"
         >
           <span className="text-amber-400 text-lg group-hover:rotate-12 group-hover:scale-110 transition-all duration-500">🕯</span>
-          <span className="text-[11px] font-mono uppercase tracking-[0.3em] font-semibold text-white/50 group-hover:text-amber-300">
+          <span className="text-sm font-semibold text-white/70 group-hover:text-amber-300">
             Deeper Meaning
           </span>
         </button>
