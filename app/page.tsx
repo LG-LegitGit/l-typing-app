@@ -97,7 +97,7 @@ export default function Home() {
         <div className={cn("max-w-[1400px] mx-auto flex items-end justify-center gap-4", isTyping ? "px-3" : "px-4 lg:justify-between lg:px-8")}>
           
           {/* 🕯️ LEFT WING: Sacred Philosophy */}
-          <div className={cn("hidden flex-col items-start gap-2 pb-6 min-w-[200px]", !isTyping && "xl:flex")}>
+          <div className={cn("hidden flex-col items-start gap-2 pb-6 min-w-[200px]", !isTyping && "min-[1440px]:flex")}>
             <p className="text-[9px] font-mono uppercase tracking-[0.4em] bg-gradient-to-r from-amber-400 via-white to-amber-400 bg-clip-text text-transparent font-bold">
               English Hand
             </p>
@@ -113,7 +113,7 @@ export default function Home() {
           </div>
 
           {/* ✨ RIGHT WING: Artist Signature */}
-          <div className={cn("hidden pb-4 min-w-[200px] justify-end", !isTyping && "xl:flex")}>
+          <div className={cn("hidden pb-4 min-w-[200px] justify-end", !isTyping && "min-[1440px]:flex")}>
             <a 
               href="https://lamediyah.com" 
               target="_blank" 
