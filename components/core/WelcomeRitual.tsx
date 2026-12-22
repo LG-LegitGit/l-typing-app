@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { useTypingStore } from "@/store/useTypingStore";
 import { exerciseTexts } from "@/lib/data/exercises";
 import { cn } from "@/lib/utils";
@@ -68,24 +68,45 @@ export const WelcomeRitual = () => {
     return () => window.removeEventListener("keydown", handleEsc);
   }, [isOpen, startRitual]);
 
+  // Hide the page's scrollbar behind the welcome, so it doesn't look like there is more below
+  useEffect(() => {
+    if (!isOpen) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = before;
+    };
+  }, [isOpen]);
+
   // 🚪 EARLY RETURN MUST BE LAST
   if (!isOpen) return null;
 
 
+  const mainButton =
+    "flex-[2] rounded-[1.4em] px-[0.6em] py-[0.8em] text-[1.15em] sm:text-[1.35em] font-frank font-black leading-tight shadow-xl transition-all hover:brightness-110";
+
   return (
-    <div role="dialog" aria-modal="true" aria-label="Welcome to LamediYah" className="fixed inset-0 z-[100] flex justify-center overflow-y-auto p-4 md:p-6 bg-purple-950/98 backdrop-blur-3xl transition-all duration-700 animate-in fade-in">
+    // Every size below is in em, and this font size follows the window, so each
+    // step fits on one screen. Very short windows scroll instead of shrinking further.
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Welcome to LamediYah"
+      className="fixed inset-0 z-[100] flex justify-center overflow-y-auto p-2 sm:p-4 bg-purple-950/98 backdrop-blur-3xl animate-in fade-in text-[clamp(0.8rem,min(2dvh,4vw),1.25rem)] sm:text-[clamp(0.8rem,2.5dvh,1.25rem)]"
+    >
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_center,rgba(var(--primary-rgb),0.15)_0%,transparent_70%)] pointer-events-none" />
       
-      <div className="my-auto max-w-2xl w-full glass rounded-[3.5rem] p-8 lg:p-14 border-4 border-primary/20 text-center shadow-[0_0_120px_rgba(var(--primary-rgb),0.2)] relative overflow-hidden">
+      <div className="relative my-auto flex w-full max-w-[40em] flex-col gap-[1em] sm:gap-[1.4em] glass rounded-[2.5em] border-2 sm:border-4 border-primary/20 p-[1.1em] sm:p-[1.5em] text-center shadow-[0_0_120px_rgba(var(--primary-rgb),0.2)]">
         
         {/* STEP INDICATOR */}
-        <div className="absolute top-8 left-1/2 -translate-x-1/2 flex gap-2">
+        <div aria-hidden="true" className="flex justify-center gap-[0.5em]">
           {[1,2,3].map(s => (
             <div 
               key={s}
               className={cn(
-                "w-3 h-3 rounded-full transition-all duration-500",
-                step >= s ? "bg-primary scale-125 shadow-primary/50" : "bg-white/20"
+                "size-[0.7em] rounded-full transition-colors duration-500",
+                step >= s ? "bg-primary" : "bg-white/20"
               )}
             />
           ))}
@@ -93,90 +114,73 @@ export const WelcomeRitual = () => {
 
         {/* --- STEP 1: IDENTITY --- */}
         {step === 1 && (
-          <div className="space-y-10 relative z-10 animate-in fade-in zoom-in duration-700">
-            <div className="w-24 h-24 mx-auto bg-gradient-to-br from-primary to-accent rounded-3xl flex items-center justify-center shadow-2xl mb-8 transform -rotate-6 hover:rotate-0 transition-transform duration-500">
-              <span className="text-5xl font-frank font-black text-primary-foreground leading-none">ל</span>
+          <div className="flex flex-col gap-[1.5em] animate-in fade-in zoom-in duration-700">
+            <div className="mx-auto flex size-[5em] items-center justify-center rounded-[1.4em] bg-gradient-to-br from-primary to-accent shadow-2xl -rotate-6">
+              <span className="text-[2.8em] font-frank font-black text-primary-foreground leading-none">ל</span>
             </div>
-            <div className="space-y-4">
-              <h1 className="text-6xl lg:text-7xl font-frank font-black text-white tracking-tighter uppercase leading-none">
+            <div>
+              <h1 className="text-[3.6em] font-frank font-black text-white tracking-tighter uppercase leading-none">
                 Welcome
               </h1>
-              <p className="text-4xl lg:text-5xl font-frank font-black bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+              <p lang="he" className="mt-[0.2em] text-[2.6em] font-frank font-black leading-tight text-primary">
                 ברוך הבא
               </p>
             </div>
-            <p className="text-xl lg:text-2xl font-frank font-bold text-white/70 leading-relaxed max-w-md mx-auto">
+            <p className="mx-auto max-w-[24em] text-balance text-[1.25em] font-frank font-bold text-white/80 leading-normal">
               Built for English speakers learning Hebrew through muscle memory.
             </p>
-            <button 
-              onClick={() => setStep(2)}
-              className="group relative w-full py-8 lg:py-10 bg-gradient-to-r from-white via-gray-50 to-white text-black rounded-[2.5rem] font-frank font-black text-2xl lg:text-3xl shadow-2xl hover:shadow-primary/30 hover:-translate-y-1 transition-all duration-300 overflow-hidden"
-            >
-              <span className="relative z-10">HOW IT WORKS</span>
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-accent/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-            </button>
+            <div className="flex">
+              <button type="button" onClick={() => setStep(2)} className={cn(mainButton, "bg-white text-black")}>
+                HOW IT WORKS
+              </button>
+            </div>
           </div>
         )}
 
         {/* --- STEP 2: THE MAGIC MAPPING --- */}
         {step === 2 && (
-          <div className="space-y-10 relative z-10 animate-in slide-in-from-right-16 duration-700">
-            <button 
-              onClick={() => setStep(1)} 
-              className="absolute left-6 top-6 -translate-y-1/2 text-white/40 hover:text-white transition-colors text-sm"
-            >
-              ← Back
-            </button>
-            
-            <h2 className="text-4xl lg:text-5xl font-frank font-black text-white leading-tight">
+          <div className="flex flex-col gap-[1em] sm:gap-[1.4em] animate-in slide-in-from-right-16 duration-700">
+            <h2 className="text-[2em] font-frank font-black text-white leading-tight">
               Your Keyboard → Hebrew
             </h2>
             
-            <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-10 lg:p-12 space-y-8 backdrop-blur-xl shadow-2xl">
-              <div className="flex items-center justify-center gap-12 lg:gap-16">
-                <div className="flex flex-col items-center gap-3 group cursor-default">
-                  <div className="w-24 h-24 lg:w-28 lg:h-28 rounded-3xl border-3 border-white/30 flex items-center justify-center font-mono text-4xl lg:text-5xl bg-white/10 shadow-2xl backdrop-blur-sm group-hover:scale-110 transition-all duration-300">
-                    A
+            <div className="flex flex-col gap-[1.1em] sm:gap-[1.4em] rounded-[2em] border border-white/10 bg-white/5 px-[1em] py-[1.2em] sm:py-[1.6em] shadow-2xl">
+              <div className="flex items-start justify-center gap-[0.5em] sm:gap-[2em]">
+                <div className="flex w-[6.5em] flex-col items-center gap-[0.6em]">
+                  <div className="flex size-[5.5em] items-center justify-center rounded-[1.4em] border-2 border-white/30 bg-white/10 shadow-2xl">
+                    <span className="text-[2.6em] font-mono leading-none">A</span>
                   </div>
-                  <p className="text-sm lg:text-base font-bold text-white/90 tracking-wide uppercase">Your Keys</p>
+                  <p className="font-bold text-white/90">Your keys</p>
                 </div>
                 
-                <div className="flex flex-col items-center gap-4 animate-pulse">
-                  <div className="w-16 h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-primary/30 to-accent/30 rounded-2xl flex items-center justify-center shadow-xl">
-                    <span className="text-3xl lg:text-4xl font-bold text-primary">→</span>
+                <div className="flex flex-col items-center gap-[0.6em]">
+                  <div className="flex h-[5.5em] items-center">
+                    <span aria-hidden="true" className="text-[2.4em] font-bold leading-none text-primary">→</span>
                   </div>
-                  <p className="text-xs lg:text-sm font-mono uppercase tracking-wider text-primary/70">LamediYah</p>
+                  <p className="font-bold text-primary/80">LamediYah</p>
                 </div>
                 
-                <div className="flex flex-col items-center gap-3 group cursor-default">
-                  <div className="w-24 h-24 lg:w-28 lg:h-28 rounded-3xl border-3 border-primary/60 flex items-center justify-center font-frank font-black text-5xl lg:text-6xl bg-gradient-to-br from-primary/15 to-accent/15 shadow-2xl shadow-primary/40 backdrop-blur-sm group-hover:scale-110 transition-all duration-300">
-                    ש
+                <div className="flex w-[6.5em] flex-col items-center gap-[0.6em]">
+                  <div className="flex size-[5.5em] items-center justify-center rounded-[1.4em] border-2 border-primary/60 bg-gradient-to-br from-primary/15 to-accent/15 shadow-2xl shadow-primary/40">
+                    <span lang="he" className="text-[3.2em] font-frank font-black leading-none">ש</span>
                   </div>
-                  <p className="text-sm lg:text-base font-bold text-primary/90 tracking-wide uppercase">Hebrew</p>
+                  <p className="font-bold text-primary">Hebrew</p>
                 </div>
               </div>
               
-              <div className="text-center space-y-3">
-                <p className="text-lg lg:text-xl font-frank font-bold text-white/90 max-w-md mx-auto leading-relaxed">
+              <div className="space-y-[0.6em]">
+                <p className="mx-auto max-w-[26em] text-balance text-[1.15em] font-frank font-bold text-white/90 leading-normal">
                   <span className="text-primary">No layout changes needed.</span> Type normally on your English keyboard.
                 </p>
-                <p className="text-base lg:text-lg text-white/70 font-medium max-w-sm mx-auto">
+                <p className="mx-auto max-w-[26em] text-balance text-white/75 leading-normal">
                   LamediYah transforms your keystrokes into sacred Hebrew letters.
                 </p>
               </div>
             </div>
 
-            <div className="flex gap-4 pt-2">
-              <button 
-                onClick={() => setStep(1)} 
-                className="flex-1 py-4 border border-white/20 rounded-xl text-white/50 hover:text-white hover:border-white/40 transition-all font-mono uppercase tracking-wide text-sm"
-              >
-                Back
-              </button>
-              <button 
-                onClick={() => setStep(3)}
-                className="flex-[2] py-6 bg-gradient-to-r from-primary to-accent text-primary-foreground rounded-[2rem] font-frank font-black text-xl lg:text-2xl shadow-xl hover:shadow-primary/40 hover:scale-[1.02] transition-all"
-              >
+            <div className="flex items-stretch gap-[0.8em]">
+              <BackButton onClick={() => setStep(1)} />
+              <button type="button" onClick={() => setStep(3)} className={cn(mainButton, "bg-primary text-primary-foreground")}>
                 PRINCIPLES → היסודות
               </button>
             </div>
@@ -185,69 +189,61 @@ export const WelcomeRitual = () => {
 
         {/* --- STEP 3: CORE PRINCIPLES --- */}
         {step === 3 && (
-          <div className="space-y-12 relative z-10 animate-in slide-in-from-right-16 duration-700">
-            <div className="flex items-start gap-4">
-              <button 
-                onClick={() => setStep(2)} 
-                className="absolute left-6 top-6 -translate-y-1/2 text-white/40 hover:text-white transition-colors text-sm font-mono uppercase tracking-wide -rotate-3"
-              >
-                ← Back
-              </button>
-              <h2 className="text-4xl lg:text-5xl font-frank font-black text-white leading-tight mx-auto">
-                Your Ritual
-              </h2>
-            </div>
+          <div className="flex flex-col gap-[1em] sm:gap-[1.4em] animate-in slide-in-from-right-16 duration-700">
+            <h2 className="text-[2em] font-frank font-black text-white leading-tight">Your Ritual</h2>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="group p-10 rounded-[2.5rem] bg-white/5 border border-white/10 backdrop-blur-xl hover:border-primary/30 hover:bg-primary/5 transition-all duration-500 shadow-xl hover:shadow-primary/20">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                    <span className="text-xl font-bold text-primary-foreground">👁</span>
-                  </div>
-                  <span className="text-primary font-mono text-[11px] uppercase tracking-[0.4em] font-bold">Eyes</span>
-                </div>
-                <h3 className="text-2xl font-frank font-black text-white mb-4 leading-tight">Follow the Glow</h3>
-                <p className="text-lg text-white/80 leading-relaxed">The glowing Hebrew letter shows you exactly where to type next. Eyes lead, fingers follow.</p>
-              </div>
-              
-              <div className="group p-10 rounded-[2.5rem] bg-white/5 border border-white/10 backdrop-blur-xl hover:border-primary/30 hover:bg-primary/5 transition-all duration-500 shadow-xl hover:shadow-primary/20">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                    <span className="text-xl font-bold text-primary-foreground">✋</span>
-                  </div>
-                  <span className="text-primary font-mono text-[11px] uppercase tracking-[0.4em] font-bold">Hands</span>
-                </div>
-                <h3 className="text-2xl font-frank font-black text-white mb-4 leading-tight">Home Row Forever</h3>
-                <p className="text-lg text-white/80 leading-relaxed">Rest fingers on ASDF. Never look down. Muscle memory unlocks fluency.</p>
-              </div>
+            <div className="grid grid-cols-1 gap-[1em] sm:grid-cols-2">
+              <Principle icon="👁" label="Eyes" title="Follow the Glow">
+                The glowing Hebrew letter shows you exactly where to type next. Eyes lead, fingers follow.
+              </Principle>
+              <Principle icon="✋" label="Hands" title="Home Row Forever">
+                Rest fingers on ASDF. Never look down. Muscle memory unlocks fluency.
+              </Principle>
             </div>
 
-            <button 
-            onClick={enterZenMode} // 👈 Fullscreen + start typing
-            className="group relative w-full h-24 lg:h-28 bg-primary text-primary-foreground rounded-[2.5rem] font-frank font-black text-3xl lg:text-4xl shadow-[0_30px_80px_rgba(var(--primary-rgb),0.4)] hover:shadow-[0_40px_100px_rgba(var(--primary-rgb),0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-500 overflow-hidden border-2 border-primary/20"
-            >
-            <span className="relative z-10 flex items-center justify-center h-full gap-4">
-                ENTER LAMEDIYAH שדגכעיחל
-            </span>
-            <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500 rounded-[2.5rem]" />
-            </button>
-
-            <div className="text-center">
-              <button 
-                onClick={() => setStep(2)} 
-                className="text-white/40 hover:text-white transition-colors text-sm font-mono uppercase tracking-wide"
-              >
-                ← Previous Step
+            <div className="flex items-stretch gap-[0.8em]">
+              <BackButton onClick={() => setStep(2)} />
+              {/* Fullscreen + start typing */}
+              <button type="button" onClick={enterZenMode} className={cn(mainButton, "bg-primary text-primary-foreground")}>
+                ENTER LAMEDIYAH <span lang="he" className="inline-block">שדגכעיחל</span>
               </button>
             </div>
           </div>
         )}
 
         {/* 🏺 PROGRESS FOOTER */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[10px] font-mono text-white/20 uppercase tracking-[0.4em] flex items-center gap-2">
-          Step {step} of 3 • Skip: <span className="text-primary/60 font-bold">Escape</span>
-        </div>
+        <p className="flex flex-wrap items-center justify-center gap-x-[0.8em] text-[0.95em] text-white/65">
+          <span>Step {step} of 3</span>
+          <button type="button" onClick={startRitual} className="rounded-full px-[0.6em] py-[0.2em] font-bold text-primary hover:bg-white/10">
+            Skip (Esc)
+          </button>
+        </p>
       </div>
     </div>
   );
 };
+
+const BackButton = ({ onClick }: { onClick: () => void }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="flex-1 rounded-[1.6em] border border-white/25 px-[0.8em] font-bold text-white/80 transition-colors hover:border-white/50 hover:text-white"
+  >
+    ← Back
+  </button>
+);
+
+type PrincipleProps = { icon: string; label: string; title: string; children: ReactNode };
+
+const Principle = ({ icon, label, title, children }: PrincipleProps) => (
+  <div className="rounded-[2em] border border-white/10 bg-white/5 p-[1.1em] sm:p-[1.4em] text-left shadow-xl">
+    <div className="flex items-center gap-[0.7em]">
+      <span aria-hidden="true" className="flex size-[2.4em] shrink-0 items-center justify-center rounded-[0.8em] bg-gradient-to-br from-primary to-accent">
+        {icon}
+      </span>
+      <span className="font-bold text-primary">{label}</span>
+    </div>
+    <h3 className="mt-[0.6em] text-[1.4em] font-frank font-black text-white leading-tight">{title}</h3>
+    <p className="mt-[0.5em] text-[1.05em] text-white/80 leading-normal">{children}</p>
+  </div>
+);
