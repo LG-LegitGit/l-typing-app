@@ -4,7 +4,7 @@ import { WelcomeRitual } from "@/components/core/WelcomeRitual";
 import { WordDisplay } from "@/components/core/WordDisplay";
 import { VirtualKeyboard } from "@/components/core/VirtualKeyboard";
 import { LessonSelector } from "@/components/core/LessonSelector";
-import { LiveStats } from "@/components/core/LiveStats";
+import { FocusBar } from "@/components/core/FocusBar";
 import { TypingEngine } from "@/components/core/TypingEngine";
 import { SoundEngine } from "@/components/core/SoundEngine";
 import { ProgressRecorder } from "@/components/core/ProgressRecorder";
@@ -14,124 +14,90 @@ import Link from "next/link";
 import { MobileNotice } from "@/components/site/MobileNotice";
 
 export default function Home() {
-  const { isTyping, category, difficulty } = useTypingStore();  
-  
-  // 🧘‍♂️ FOCUS LIBERATOR - Forces WordDisplay focus after settings
+  const { isTyping, isFinished, showLessons } = useTypingStore();
+
+  // When typing starts, let go of any focused button so Space types a space
   useEffect(() => {
     if (isTyping && document.activeElement instanceof HTMLElement) {
-      // Blur any buttons/settings, focus goes to document body → TypingEngine
       document.activeElement.blur();
-      
-      // Small delay ensures TypingEngine captures next keystroke
-      requestAnimationFrame(() => {
-        document.body.focus();
-      });
     }
   }, [isTyping]);
 
+  // Escape brings the lessons back. In full screen the browser uses the first
+  // Escape itself, and an open dialog closes on its own (it cancels the event).
+  useEffect(() => {
+    if (!isTyping) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) showLessons();
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isTyping, showLessons]);
+
   return (
-    <main className="min-h-screen bg-zinc-800 text-white overflow-hidden flex flex-col relative font-frank selection:bg-primary/30">
+    <main className={cn(
+      "bg-zinc-800 text-white overflow-hidden flex flex-col relative font-frank selection:bg-primary/30",
+      // While typing, everything fits the window exactly. The end screen may grow.
+      isTyping && !isFinished ? "h-dvh" : "min-h-dvh"
+    )}>
       
       {/* 🌌 SACRED GLOW */}
       <div className={cn(
-        "absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(var(--primary-rgb),0.05)_0%,transparent_70%)] pointer-events-none z-0 transition-all duration-1000",
-        isTyping ? "opacity-100 scale-102" : "opacity-30 scale-100"
+        "absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(var(--primary-rgb),0.05)_0%,transparent_70%)] pointer-events-none z-0 transition-opacity duration-1000",
+        isTyping ? "opacity-100" : "opacity-30"
       )} />
       
       <TypingEngine />
       <SoundEngine />
       <ProgressRecorder />
       
-      {/* 🏛️ HEADER - Fades to backdrop */}
-      <header className={cn(
-        "relative z-30 pt-12 pb-4 text-center px-4 shrink-0 transition-all duration-800 ease-out",
-        isTyping ? "opacity-10 blur-sm -translate-y-8 scale-95" : "opacity-100 blur-none translate-y-0 scale-100"
-      )}>
-        <div className="inline-flex items-center justify-center gap-4 bg-white/[0.04] backdrop-blur-3xl px-8 py-4 rounded-[3rem] border border-white/10 shadow-2xl">
-          <span className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-xl transform -rotate-6">
-            <span className="text-2xl font-black text-primary-foreground leading-none">ל</span>
-          </span>
-          <div className="text-left">
-            <h1 className="text-xl font-black tracking-tight uppercase bg-gradient-to-r from-primary via-white to-primary bg-clip-text text-transparent leading-none">
-              LamediYah
-            </h1>
-            <p className="text-[8px] font-mono uppercase tracking-[0.3em] text-primary/70">Teaches Typing</p>
-          </div>
-        </div>
-        {/* 🧭 QUIET NAV - guides & about (fades with header) */}
-        <nav aria-label="Site" className={cn("mt-4 flex items-center justify-center gap-5 text-[11px] font-mono uppercase tracking-[0.3em] text-white/40", isTyping && "pointer-events-none")}>
-          <Link href="/guides" className="hover:text-primary transition-colors">Guides</Link>
-          <span className="w-1 h-1 rounded-full bg-white/20" />
-          <Link href="/progress" className="hover:text-primary transition-colors">Progress</Link>
-          <span className="w-1 h-1 rounded-full bg-white/20" />
-          <Link href="/about" className="hover:text-primary transition-colors">About</Link>
-        </nav>
-      </header>
+      {isTyping ? (
+        <FocusBar />
+      ) : (
+        <>
+          {/* 🏛️ HEADER */}
+          <header className="relative z-30 mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-4 sm:justify-between">
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center shadow-xl transform -rotate-6">
+                <span className="text-xl font-black text-primary-foreground leading-none">ל</span>
+              </span>
+              <div className="text-left">
+                <h1 className="text-xl font-black tracking-tight uppercase bg-gradient-to-r from-primary via-white to-primary bg-clip-text text-transparent leading-none">
+                  LamediYah
+                </h1>
+                <p className="mt-1 text-[9px] font-mono uppercase tracking-[0.3em] text-primary/70">Teaches Typing</p>
+              </div>
+            </div>
+            {/* 🧭 QUIET NAV - guides, progress & about */}
+            <nav aria-label="Site" className="flex items-center gap-6 text-xs font-mono uppercase tracking-[0.2em] text-white/65">
+              <Link href="/guides" className="hover:text-primary transition-colors">Guides</Link>
+              <Link href="/progress" className="hover:text-primary transition-colors">Progress</Link>
+              <Link href="/about" className="hover:text-primary transition-colors">About</Link>
+            </nav>
+          </header>
 
-      {/* 🎯 LESSON SELECTOR - CSS GRID COLLAPSE PERFECTION */}
-      <section className={cn(
-        "px-4 relative z-20 max-w-6xl mx-auto w-full transition-all duration-1000 ease-in-out overflow-hidden",
-        isTyping 
-          ? "grid-rows-[0fr] opacity-0 -translate-y-4 pointer-events-none max-h-0 py-0" 
-          : "grid-rows-[1fr] opacity-100 translate-y-0 py-6 max-h-[600px]"
-      )}>
-        <div className="overflow-hidden grid">
-          <LessonSelector />
-        </div>
+          {/* 🎯 LESSON SELECTOR */}
+          <section aria-label="Lessons" className="relative z-20 mx-auto w-full max-w-5xl shrink-0 px-4 pb-4">
+            <LessonSelector />
+          </section>
+        </>
+      )}
+
+      {/* ⚡ SACRED ALTAR */}
+      <section aria-label="Typing" className="relative z-20 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-4 py-3">
+        <WordDisplay />
       </section>
 
-      {/* ⚡ SACRED ALTAR - PERFECT CENTER */}
-      <section className="flex-1 flex flex-col items-center justify-center max-w-4xl mx-auto w-full px-6 relative z-20 transition-all duration-1000 ease-out">
-        
-        {/* 🧘 ZEN BREADCRUMB */}
-        <div className={cn(
-          "mb-8 transition-all duration-1000 ease-out font-mono text-[11px] uppercase tracking-[0.4em] text-primary/70 flex items-center gap-3",
-          isTyping ? "opacity-100 scale-105" : "opacity-0 scale-95 -translate-y-2"
-        )}>
-          <span className="font-bold">{category}</span>
-          <span className="w-px h-px rounded-full bg-primary/40" />
-          <span>{difficulty}</span>
-        </div>
-
-        <div className="w-full flex-1 flex flex-col items-center justify-center space-y-12 relative z-10">
-          {/* LiveStats - Enhanced when typing */}
-          <div className={cn(
-            "transition-all duration-1000 ease-out",
-            isTyping ? "opacity-100 scale-110 -translate-y-3 shadow-2xl" : "opacity-50 scale-100 shadow-lg"
-          )}>
-            <LiveStats />
-          </div>
-          
-          <div 
-            id="typing-altar"
-            tabIndex={-1} // Makes it focusable via script but not tab
-            className="outline-none"
-          >
-          {/* Holy WordDisplay - Center stage */}
-          <div className="flex-1 flex items-center justify-center w-full min-h-[240px] transition-all duration-1000">
-            <WordDisplay />
-          </div>
-          </div>
-
-          {/* Spacebar Hint */}
-          <div className={cn(
-            "text-center transition-all duration-800 ease-out font-mono text-[10px] uppercase tracking-[0.4em] text-white/20",
-            isTyping ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-2 scale-95"
-          )}>
-            Press <span className="text-primary font-bold px-3 py-1.5 bg-white/5 rounded-lg border border-white/10 mx-1 backdrop-blur-sm">Space</span> to restart
-          </div>
-        </div>
-      </section>
-
-      {/* ⌨️ GOLDEN COCKPIT FOUNDATION */}
+      {/* ⌨️ GOLDEN COCKPIT FOUNDATION - steps aside for the end screen */}
       <footer className={cn(
-        "w-full shrink-0 bg-gradient-to-t from-purple-950 via-[#0a0514] to-purple-950/60 border-t-2 border-amber-500/40 backdrop-blur-3xl py-6 z-50 relative transition-all duration-1000",
-        isTyping ? "opacity-100" : "opacity-90"
+        "w-full shrink-0 bg-gradient-to-t from-purple-950 via-[#0a0514] to-purple-950/60 border-t-2 border-amber-500/40 backdrop-blur-3xl z-10 relative",
+        isTyping ? "py-2" : "py-6",
+        isTyping && isFinished && "hidden"
       )}>
-        <div className="max-w-[1400px] mx-auto px-8 flex items-end justify-between gap-4">
+        <div className={cn("max-w-[1400px] mx-auto flex items-end justify-center gap-4", isTyping ? "px-3" : "px-4 lg:justify-between lg:px-8")}>
           
           {/* 🕯️ LEFT WING: Sacred Philosophy */}
-          <div className="hidden lg:flex flex-col items-start gap-2 pb-6 min-w-[200px]">
+          <div className={cn("hidden flex-col items-start gap-2 pb-6 min-w-[200px]", !isTyping && "xl:flex")}>
             <p className="text-[9px] font-mono uppercase tracking-[0.4em] bg-gradient-to-r from-amber-400 via-white to-amber-400 bg-clip-text text-transparent font-bold">
               English Hand
             </p>
@@ -142,12 +108,12 @@ export default function Home() {
           </div>
 
           {/* ⌨️ CENTER: The Keyboard */}
-          <div className="flex-1 flex justify-center transform scale-90 lg:scale-95 origin-bottom">
+          <div className="flex min-w-0 flex-1 justify-center">
             <VirtualKeyboard />
           </div>
 
           {/* ✨ RIGHT WING: Artist Signature */}
-          <div className="hidden lg:flex pb-4 min-w-[200px] justify-end">
+          <div className={cn("hidden pb-4 min-w-[200px] justify-end", !isTyping && "xl:flex")}>
             <a 
               href="https://lamediyah.com" 
               target="_blank" 
