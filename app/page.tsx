@@ -7,6 +7,7 @@ import { LessonSelector } from "@/components/core/LessonSelector";
 import { LiveStats } from "@/components/core/LiveStats";
 import { TypingEngine } from "@/components/core/TypingEngine";
 import { SoundEngine } from "@/components/core/SoundEngine";
+import { ProgressRecorder } from "@/components/core/ProgressRecorder";
 import { useTypingStore } from "@/store/useTypingStore";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -28,21 +29,6 @@ export default function Home() {
     }
   }, [isTyping]);
 
-  useEffect(() => {
-  const handleSpaceScroll = (e: KeyboardEvent) => {
-    // If the user is typing and hits space, stop the browser from scrolling
-    if (e.code === "Space" && isTyping) {
-      // Only prevent default if we aren't currently inside a text input
-      if (!(document.activeElement instanceof HTMLInputElement)) {
-        e.preventDefault();
-      }
-    }
-  };
-
-  window.addEventListener("keydown", handleSpaceScroll);
-  return () => window.removeEventListener("keydown", handleSpaceScroll);
-}, [isTyping]);
-
   return (
     <main className="min-h-screen bg-zinc-800 text-white overflow-hidden flex flex-col relative font-frank selection:bg-primary/30">
       
@@ -54,6 +40,7 @@ export default function Home() {
       
       <TypingEngine />
       <SoundEngine />
+      <ProgressRecorder />
       
       {/* 🏛️ HEADER - Fades to backdrop */}
       <header className={cn(
@@ -74,6 +61,8 @@ export default function Home() {
         {/* 🧭 QUIET NAV - guides & about (fades with header) */}
         <nav aria-label="Site" className={cn("mt-4 flex items-center justify-center gap-5 text-[11px] font-mono uppercase tracking-[0.3em] text-white/40", isTyping && "pointer-events-none")}>
           <Link href="/guides" className="hover:text-primary transition-colors">Guides</Link>
+          <span className="w-1 h-1 rounded-full bg-white/20" />
+          <Link href="/progress" className="hover:text-primary transition-colors">Progress</Link>
           <span className="w-1 h-1 rounded-full bg-white/20" />
           <Link href="/about" className="hover:text-primary transition-colors">About</Link>
         </nav>
